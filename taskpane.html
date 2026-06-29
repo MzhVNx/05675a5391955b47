@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NodeFox for Word</title>
+    <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+    <style>
+      :root {
+        --bg: #0c0d10;
+        --surface: #14161a;
+        --surface-2: #1a1d22;
+        --line: #24272e;
+        --line-strong: #313640;
+        --ink: #f3f5f8;
+        --muted: #9aa1ad;
+        --faint: #6b7280;
+        --accent: #5b7cfa;
+        --accent-hover: #6d8bff;
+        --ok: #2dd4a7;
+        --warn: #f5b740;
+        --radius: 10px;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+        font-size: 14px;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap { padding: 22px 18px; }
+      .brand { display: flex; align-items: center; gap: 11px; margin-bottom: 22px; }
+      .brand .dot {
+        width: 30px; height: 30px; border-radius: 9px;
+        background: linear-gradient(150deg, var(--accent), #7b6cff);
+        color: #fff; font-weight: 700; font-size: 15px;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .brand h1 { font-size: 15px; margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+      .brand span { color: var(--faint); font-size: 12px; }
+      p { color: var(--muted); line-height: 1.55; }
+      label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 7px; font-weight: 500; }
+      input[type="text"] {
+        width: 100%; padding: 12px 14px; font-size: 18px; letter-spacing: 0.3em;
+        text-transform: uppercase; text-align: center; font-family: ui-monospace, monospace;
+        border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink);
+        outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+      }
+      input[type="text"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(91,124,250,0.18); }
+      input[type="text"]::placeholder { color: var(--faint); letter-spacing: 0.3em; }
+      .param-row { margin-bottom: 16px; }
+      /* Spacing between consecutive dynamic params. */
+      #params > * + * { margin-top: 16px; }
+      #params .toggle { margin: 0; }
+      select, textarea {
+        width: 100%; padding: 11px 12px; font-size: 14px; font-family: inherit;
+        border: 1px solid var(--line); border-radius: var(--radius);
+        background: var(--surface); color: var(--ink); outline: none;
+        transition: border-color 0.15s, box-shadow 0.15s;
+      }
+      select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(91,124,250,0.18); }
+      textarea { margin-top: 10px; resize: vertical; line-height: 1.45; }
+      textarea::placeholder { color: var(--faint); }
+      /* A dropdown's single-line input must not inherit the PIN field styling. */
+      input.param-input {
+        margin-top: 10px; font-size: 14px; font-family: inherit;
+        letter-spacing: normal; text-transform: none; text-align: left; padding: 11px 12px;
+      }
+      input.param-input::placeholder { letter-spacing: normal; color: var(--faint); }
+      button {
+        width: 100%; padding: 12px 14px; margin-top: 14px; font-size: 14px; font-weight: 600;
+        border: none; border-radius: var(--radius); background: var(--accent); color: #fff; cursor: pointer;
+        transition: background 0.15s, opacity 0.15s;
+      }
+      button:hover { background: var(--accent-hover); }
+      button:disabled { opacity: 0.45; cursor: default; }
+      button.secondary {
+        background: transparent; color: var(--muted); border: 1px solid var(--line);
+      }
+      button.secondary:hover { background: var(--surface-2); color: var(--ink); border-color: var(--line-strong); }
+      /* Minimal send: text-style action, no filled block */
+      button.minimal {
+        width: auto; padding: 8px 0; margin-top: 0; font-size: 13px; font-weight: 600;
+        background: transparent; color: var(--accent); border: none; border-radius: 0;
+      }
+      button.minimal:hover { background: transparent; color: var(--accent-hover); }
+      .status {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        margin: 0 0 16px; padding: 12px 14px;
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      }
+      .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
+      .pill .led { width: 7px; height: 7px; border-radius: 999px; background: var(--ok); }
+      /* Live work-state badge driven by inbound 'status' messages. */
+      .badge {
+        display: inline-flex; align-items: center; gap: 6px;
+        font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+        border: 1px solid transparent;
+      }
+      .badge .led { width: 7px; height: 7px; border-radius: 999px; background: currentColor; }
+      .badge.ready { background: rgba(45,212,167,0.12); color: var(--ok); border-color: rgba(45,212,167,0.25); }
+      .badge.working { background: rgba(245,183,64,0.12); color: var(--warn); border-color: rgba(245,183,64,0.28); }
+      .toggle {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 10px; margin: 16px 0; padding: 12px 14px; font-size: 13px; color: var(--ink);
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      }
+      .toggle .hint { display: block; font-size: 11px; color: var(--faint); margin-top: 3px; font-weight: 400; }
+      .switch { position: relative; flex: none; width: 38px; height: 22px; }
+      .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+      .switch .track {
+        position: absolute; inset: 0; border-radius: 999px;
+        background: var(--line-strong); transition: background 0.15s;
+      }
+      .switch .track::before {
+        content: ''; position: absolute; top: 3px; left: 3px;
+        width: 16px; height: 16px; border-radius: 999px; background: #fff;
+        transition: transform 0.15s;
+      }
+      .switch input:checked + .track { background: var(--accent); }
+      .switch input:checked + .track::before { transform: translateX(16px); }
+      .msg { font-size: 13px; min-height: 18px; margin-top: 10px; color: var(--muted); }
+      .msg.err { color: #ff6b6b; }
+      .hidden { display: none !important; }
+      hr { border: none; border-top: 1px solid var(--line); margin: 18px 0; }
+
+      /* Top bar + Issues button */
+      .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+      .topbar .brand { margin-bottom: 0; }
+      .issues-btn {
+        width: auto; margin: 0; padding: 7px 12px; font-size: 12.5px; font-weight: 600;
+        background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+        border-radius: 999px; display: inline-flex; align-items: center; gap: 7px;
+      }
+      .issues-btn:hover { background: var(--surface-2); border-color: var(--line-strong); }
+      .issues-btn .count {
+        min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+        background: var(--warn); color: #1a1305; font-size: 11px; font-weight: 700;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+
+      /* Issues popup */
+      .overlay { position: fixed; inset: 0; background: rgba(4,5,7,0.55); display: flex; z-index: 50; }
+      .sheet { width: 100%; background: var(--bg); display: flex; flex-direction: column; }
+      .sheet-head {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 16px 18px; border-bottom: 1px solid var(--line);
+        position: sticky; top: 0; background: var(--bg);
+      }
+      .sheet-head strong { font-size: 15px; }
+      .sheet-actions { display: flex; align-items: center; gap: 6px; }
+      .icon-btn {
+        width: auto; margin: 0; padding: 6px 11px; font-size: 13px; font-weight: 600;
+        background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 8px;
+      }
+      .icon-btn:hover { color: var(--ink); background: var(--surface); border-color: var(--line-strong); }
+      .issues-list { padding: 14px 18px; overflow-y: auto; }
+      .issues-empty { color: var(--faint); font-size: 13px; line-height: 1.5; }
+      .issue {
+        border: 1px solid var(--line); border-radius: var(--radius);
+        margin-bottom: 10px; overflow: hidden; background: var(--surface);
+      }
+      .issue-summary {
+        width: 100%; margin: 0; padding: 11px 13px; border: none; border-radius: 0;
+        background: transparent; color: var(--ink); display: flex; align-items: center;
+        gap: 9px; text-align: left; font-weight: 500;
+      }
+      .issue-summary:hover { background: var(--surface-2); }
+      .tag {
+        font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+        padding: 3px 7px; border-radius: 6px; flex: none;
+      }
+      .tag-tracked { background: rgba(91,124,250,0.16); color: var(--accent); }
+      .tag-edit { background: rgba(45,212,167,0.14); color: var(--ok); }
+      .tag-comment { background: rgba(245,183,64,0.14); color: var(--warn); }
+      .issue-title {
+        font-size: 13px; color: var(--muted); overflow: hidden;
+        text-overflow: ellipsis; white-space: nowrap;
+      }
+      .issue-detail { padding: 2px 13px 13px; border-top: 1px solid var(--line); }
+      .field { margin-top: 11px; }
+      .field label {
+        display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;
+        color: var(--faint); margin-bottom: 4px;
+      }
+      .field-val { display: block; font-size: 13px; color: var(--ink); word-break: break-word; }
+      code.field-val {
+        font-family: ui-monospace, monospace; background: var(--surface-2);
+        border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px;
+      }
+    </style>
+    <script type="module" crossorigin src="/05675a5391955b47/assets/taskpane-BH9Isq1J.js"></script>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="topbar">
+        <div class="brand">
+          <div class="dot">N</div>
+          <div>
+            <h1>NodeFox</h1>
+            <span>Word add-in</span>
+          </div>
+        </div>
+        <button id="btn-issues" class="issues-btn" type="button">
+          Issues<span id="issues-count" class="count hidden">0</span>
+        </button>
+      </header>
+
+      <!-- State A: disconnected -->
+      <section id="view-connect">
+        <p>Enter the 6-character PIN shown in NodeFox → Integrations → Microsoft Word Add-in.</p>
+        <label for="pin">Pairing PIN</label>
+        <input id="pin" type="text" maxlength="6" autocomplete="off" spellcheck="false" placeholder="••••••" />
+        <button id="btn-connect">Connect</button>
+        <div id="connect-msg" class="msg"></div>
+      </section>
+
+      <!-- State B: connected -->
+      <section id="view-connected" class="hidden">
+        <div class="status">
+          <span class="pill"><span class="led"></span>Connected</span>
+          <span id="work-badge" class="badge ready"><span class="led"></span>Ready</span>
+        </div>
+        <p>Send the document text to NodeFox. Responses are applied using the
+          selected mode.</p>
+
+        <!-- Mode selector: how inbound responses are applied. -->
+        <div class="param-row">
+          <label for="mode-select">Mode</label>
+          <select id="mode-select"></select>
+        </div>
+
+        <!-- Dynamic controls configured by NodeFox via a 'set' message. -->
+        <div id="params" class="hidden"></div>
+
+        <button id="btn-send" class="secondary">Send document text →</button>
+        <hr />
+        <button id="btn-disconnect" class="minimal">Disconnect</button>
+        <div id="connected-msg" class="msg"></div>
+      </section>
+    </div>
+
+    <!-- Issues popup: edits that couldn't be matched, for manual application. -->
+    <div id="issues-overlay" class="overlay hidden">
+      <div class="sheet">
+        <div class="sheet-head">
+          <strong>Issues</strong>
+          <div class="sheet-actions">
+            <button id="btn-issues-clear" class="icon-btn" type="button">Clear</button>
+            <button id="btn-issues-close" class="icon-btn" type="button">Close</button>
+          </div>
+        </div>
+        <div id="issues-list" class="issues-list"></div>
+      </div>
+    </div>
+
+  </body>
+</html>
