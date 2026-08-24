@@ -20,6 +20,9 @@
         --ok: #2dd4a7;
         --warn: #f5b740;
         --radius: 10px;
+        /* Tells the host to draw native widget chrome — select popups, spinners,
+           caret — dark, so nothing shows up as a white slab in the pane. */
+        color-scheme: dark;
       }
       * { box-sizing: border-box; }
       body {
@@ -42,36 +45,34 @@
       .brand span { color: var(--faint); font-size: 12px; }
       p { color: var(--muted); line-height: 1.55; }
       label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 7px; font-weight: 500; }
-      input[type="text"] {
-        width: 100%; padding: 12px 14px; font-size: 18px; letter-spacing: 0.3em;
-        text-transform: uppercase; text-align: center; font-family: ui-monospace, monospace;
-        border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink);
-        outline: none; transition: border-color 0.15s, box-shadow 0.15s;
-      }
-      input[type="text"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(91,124,250,0.18); }
-      input[type="text"]::placeholder { color: var(--faint); letter-spacing: 0.3em; }
-      .param-row { margin-bottom: 16px; }
-      /* Spacing between consecutive dynamic params. */
-      #params > * + * { margin-top: 16px; }
-      #params .toggle { margin: 0; }
-      select, textarea {
+      /* One dark skin for every field. A control left off this list keeps the host's
+         white browser default, which is what number inputs used to do. */
+      input[type="text"], input[type="number"], select, textarea {
         width: 100%; padding: 11px 12px; font-size: 14px; font-family: inherit;
         border: 1px solid var(--line); border-radius: var(--radius);
         background: var(--surface); color: var(--ink); outline: none;
         transition: border-color 0.15s, box-shadow 0.15s;
       }
-      select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(91,124,250,0.18); }
-      textarea { margin-top: 10px; resize: vertical; line-height: 1.45; }
-      textarea::placeholder { color: var(--faint); }
-      /* A dropdown's single-line input must not inherit the PIN field styling. */
-      input.param-input {
-        margin-top: 10px; font-size: 14px; font-family: inherit;
-        letter-spacing: normal; text-transform: none; text-align: left; padding: 11px 12px;
+      input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
+        border-color: var(--accent); box-shadow: 0 0 0 3px rgba(91,124,250,0.18);
       }
-      input.param-input::placeholder { letter-spacing: normal; color: var(--faint); }
-      input[type="number"].param-input { appearance: none; }
-      input[type="number"].param-input::-webkit-outer-spin-button,
-      input[type="number"].param-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+      input::placeholder, textarea::placeholder { color: var(--faint); }
+      textarea { margin-top: 10px; resize: vertical; line-height: 1.45; }
+      /* Spinner arrows render light-on-light in a dark pane, so they're dropped. */
+      input[type="number"] { appearance: none; -moz-appearance: textfield; }
+      input[type="number"]::-webkit-outer-spin-button,
+      input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+      /* The PIN field alone is the large, spaced-out, monospace one. */
+      #pin {
+        padding: 12px 14px; font-size: 18px; letter-spacing: 0.3em;
+        text-transform: uppercase; text-align: center; font-family: ui-monospace, monospace;
+      }
+      #pin::placeholder { letter-spacing: 0.3em; }
+      .param-row { margin-bottom: 16px; }
+      /* Spacing between consecutive dynamic params. */
+      #params > * + * { margin-top: 16px; }
+      #params .toggle { margin: 0; }
+      input.param-input { margin-top: 10px; }
       button {
         width: 100%; padding: 12px 14px; margin-top: 14px; font-size: 14px; font-weight: 600;
         border: none; border-radius: var(--radius); background: var(--accent); color: #fff; cursor: pointer;
@@ -126,6 +127,9 @@
       .switch input:checked + .track::before { transform: translateX(16px); }
       .msg { font-size: 13px; min-height: 18px; margin-top: 10px; color: var(--muted); }
       .msg.err { color: #ff6b6b; }
+      /* Splice feedback: block count, or why the pattern didn't take. */
+      .note { font-size: 12px; line-height: 1.45; margin-top: 8px; color: var(--faint); }
+      .note.err { color: #ff6b6b; }
       .hidden { display: none !important; }
       hr { border: none; border-top: 1px solid var(--line); margin: 18px 0; }
 
@@ -194,7 +198,7 @@
         border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px;
       }
     </style>
-    <script type="module" crossorigin src="/05675a5391955b47/assets/taskpane-1xM5a3gm.js"></script>
+    <script type="module" crossorigin src="/05675a5391955b47/assets/taskpane-ClXEIJGk.js"></script>
   </head>
   <body>
     <div class="wrap">
@@ -226,19 +230,26 @@
           <span class="pill"><span class="led"></span>Connected</span>
           <span id="work-badge" class="badge ready"><span class="led"></span>Ready</span>
         </div>
-        <p>Send the document text to NodeFox. Responses are applied using the
-          selected mode.</p>
+        <p>Send your selection to NodeFox — or the whole document, when nothing is
+          selected. Edits come back scoped to the blocks you sent.</p>
 
-        <!-- Mode selector: how inbound responses are applied. -->
+        <!-- Context splicing: how the text is cut into blocks before sending. -->
         <div class="param-row">
-          <label for="mode-select">Mode</label>
-          <select id="mode-select"></select>
+          <label for="splice-select">Context</label>
+          <select id="splice-select">
+            <option value="entire">Entire selection</option>
+            <option value="paragraph">By paragraph</option>
+            <option value="regex">Split on regex</option>
+          </select>
+          <input id="splice-regex" class="param-input hidden" type="text" autocomplete="off"
+            spellcheck="false" placeholder="e.g. ^\d+\." />
+          <div id="splice-note" class="note hidden"></div>
         </div>
 
-        <!-- Dynamic controls configured by NodeFox via a 'set' message. -->
+        <!-- The form configured by NodeFox via a 'form' message. -->
         <div id="params" class="hidden"></div>
 
-        <button id="btn-send" class="secondary">Send document text →</button>
+        <button id="btn-send" class="secondary">Send Text →</button>
         <hr />
         <button id="btn-disconnect" class="minimal">Disconnect</button>
         <div id="connected-msg" class="msg"></div>
