@@ -97,6 +97,9 @@
       }
       .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
       .pill .led { width: 7px; height: 7px; border-radius: 999px; background: var(--ok); }
+      /* The link is up but nothing on the NodeFox side has announced itself yet. */
+      .pill.waiting { color: var(--muted); }
+      .pill.waiting .led { background: var(--faint); }
       /* Live work-state badge driven by inbound 'status' messages. */
       .badge {
         display: inline-flex; align-items: center; gap: 6px;
@@ -198,7 +201,7 @@
         border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px;
       }
     </style>
-    <script type="module" crossorigin src="/05675a5391955b47/assets/taskpane-ClXEIJGk.js"></script>
+    <script type="module" crossorigin src="/05675a5391955b47/assets/taskpane-CBGs9t8z.js"></script>
   </head>
   <body>
     <div class="wrap">
@@ -227,8 +230,8 @@
       <!-- State B: connected -->
       <section id="view-connected" class="hidden">
         <div class="status">
-          <span class="pill"><span class="led"></span>Connected</span>
-          <span id="work-badge" class="badge ready"><span class="led"></span>Ready</span>
+          <span id="link-pill" class="pill waiting"><span class="led"></span><span id="link-text">No agent connected</span></span>
+          <span id="work-badge" class="badge ready hidden"><span class="led"></span>Ready</span>
         </div>
         <p>Send your selection to NodeFox — or the whole document, when nothing is
           selected. Edits come back scoped to the blocks you sent.</p>
@@ -249,7 +252,8 @@
         <!-- The form configured by NodeFox via a 'form' message. -->
         <div id="params" class="hidden"></div>
 
-        <button id="btn-send" class="secondary">Send Text →</button>
+        <button id="btn-send" class="secondary hidden">Send Text →</button>
+        <div id="agent-wait" class="note">Waiting for a NodeFox agent to come online.</div>
         <hr />
         <button id="btn-disconnect" class="minimal">Disconnect</button>
         <div id="connected-msg" class="msg"></div>
