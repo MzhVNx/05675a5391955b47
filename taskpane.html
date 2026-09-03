@@ -201,7 +201,7 @@
         border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px;
       }
     </style>
-    <script type="module" crossorigin src="/05675a5391955b47/assets/taskpane-CBGs9t8z.js"></script>
+    <script type="module" crossorigin src="/05675a5391955b47/assets/taskpane-pBYIuk0L.js"></script>
   </head>
   <body>
     <div class="wrap">
@@ -220,11 +220,21 @@
 
       <!-- State A: disconnected -->
       <section id="view-connect">
-        <p>Enter the 6-character PIN shown in NodeFox → Integrations → Microsoft Word Add-in.</p>
-        <label for="pin">Pairing PIN</label>
-        <input id="pin" type="text" maxlength="6" autocomplete="off" spellcheck="false" placeholder="••••••" />
-        <button id="btn-connect">Connect</button>
+        <!-- Linked to a browser already: it reconnects on its own, nothing to type. -->
+        <div id="link-auto" class="hidden">
+          <p id="link-auto-text">Looking for NodeFox…</p>
+          <button id="btn-relisten" class="hidden">Reconnect</button>
+        </div>
+        <!-- First time, or after unlinking: the one-off PIN enrolment. -->
+        <div id="pin-block">
+          <p>Enter the 6-character PIN shown in NodeFox → Integrations → Microsoft Office Add-In. You only do this once — after that this pane reconnects by itself.</p>
+          <label for="pin">Pairing PIN</label>
+          <input id="pin" type="text" maxlength="6" autocomplete="off" spellcheck="false" placeholder="••••••" />
+          <button id="btn-connect">Connect</button>
+        </div>
         <div id="connect-msg" class="msg"></div>
+        <button id="btn-show-pin" class="minimal hidden">Pair with a PIN instead</button>
+        <button id="btn-unlink" class="minimal hidden">Forget this link</button>
       </section>
 
       <!-- State B: connected -->
